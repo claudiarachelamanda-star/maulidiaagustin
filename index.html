@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LubeLogistics MS</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@300..600,0..1&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+    <script defer src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark">LL</div>
+          <div>
+            <strong>LubeLogistics</strong>
+            <span>Outlet & Inventory</span>
+          </div>
+        </div>
+        <nav class="nav-list" aria-label="Navigasi utama">
+          <button class="nav-item active" data-view="dashboard" title="Dashboard"><span class="material-symbols-outlined">dashboard</span><span>Dashboard</span></button>
+          <button class="nav-item" data-view="bengkel" title="Master Bengkel"><span class="material-symbols-outlined">storefront</span><span>Master Bengkel</span></button>
+          <button class="nav-item" data-view="inventory" title="Master SKU"><span class="material-symbols-outlined">inventory_2</span><span>Master SKU</span></button>
+          <button class="nav-item" data-view="orders" title="Sales Order"><span class="material-symbols-outlined">add_shopping_cart</span><span>Sales Order</span></button>
+          <button class="nav-item" data-view="settings" title="Pengaturan"><span class="material-symbols-outlined">settings</span><span>Pengaturan</span></button>
+        </nav>
+        <button class="primary-action" id="quickOrderBtn"><span class="material-symbols-outlined">bolt</span><span>Input Order</span></button>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">Distribusi Pelumas</p>
+            <h1 id="pageTitle">Dashboard Operasional</h1>
+          </div>
+          <div class="topbar-actions">
+            <div class="search-field">
+              <span class="material-symbols-outlined">search</span>
+              <input id="globalSearch" type="search" placeholder="Cari bengkel, SKU, sales..." />
+            </div>
+            <button class="icon-button" id="syncBtn" title="Sinkronkan data"><span class="material-symbols-outlined">sync</span></button>
+            <button class="icon-button" id="exportBtn" title="Export Excel"><span class="material-symbols-outlined">download</span></button>
+          </div>
+        </header>
+
+        <section class="view active" id="dashboardView">
+          <div class="kpi-grid" id="kpiGrid"></div>
+          <div class="toolbar">
+            <select id="filterArea"><option value="">Semua Area</option></select>
+            <select id="filterSales"><option value="">Semua Sales</option></select>
+            <select id="filterType"><option value="">Semua Tipe</option><option>PCMO</option><option>MCO</option></select>
+            <select id="filterPayment"><option value="">Semua Pembayaran</option><option>COD</option><option>Cash</option><option>Tempo</option></select>
+          </div>
+          <div class="table-panel">
+            <div class="panel-head">
+              <div>
+                <h2>Trading Summary Tahunan</h2>
+                <p>Deduplikasi transaksi aktif per bulan, maksimum 12 trading per bengkel per tahun.</p>
+              </div>
+              <span class="status-pill" id="backendStatus">Mode lokal</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Nama Bengkel</th>
+                    <th>DPMS</th>
+                    <th>Area</th>
+                    <th>Sales</th>
+                    <th>Tipe</th>
+                    <th>Bayar</th>
+                    <th>Trading/Thn</th>
+                    <th>Vol Liter</th>
+                    <th>Karton</th>
+                    <th>Total Value</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="summaryRows"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="bengkelView">
+          <div class="form-grid">
+            <form class="data-form" id="bengkelForm">
+              <h2>Master Bengkel</h2>
+              <input type="hidden" name="id" />
+              <label>Nama Bengkel<input name="nama" required /></label>
+              <label>DPMS Code<input name="dpmsCode" required /></label>
+              <label>Share Code<input name="shareCode" required /></label>
+              <label>Sales Name<input name="salesName" required /></label>
+              <label>Tipe Outlet<select name="typeOutlet" required><option>PCMO</option><option>MCO</option></select></label>
+              <label>Area Bengkel<input name="area" required /></label>
+              <label>Sistem Pembayaran<select name="paymentSystem" required><option>COD</option><option>Cash</option><option>Tempo</option></select></label>
+              <div class="form-actions"><button type="button" class="secondary" data-reset="bengkelForm">Batal</button><button class="primary">Simpan Bengkel</button></div>
+            </form>
+            <div class="table-panel">
+              <div class="panel-head"><h2>Database Outlet</h2></div>
+              <div class="table-wrap"><table><thead><tr><th>Nama</th><th>DPMS</th><th>Share</th><th>Sales</th><th>Tipe</th><th>Area</th><th>Bayar</th><th>Aksi</th></tr></thead><tbody id="bengkelRows"></tbody></table></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="inventoryView">
+          <div class="form-grid">
+            <form class="data-form" id="inventoryForm">
+              <h2>Master SKU & Inventory</h2>
+              <input type="hidden" name="id" />
+              <label>Nama Item / SKU<input name="sku" required /></label>
+              <label>Kategori Produk<select name="category" required><option>PCMO</option><option>MCO</option></select></label>
+              <label>Stok Aktual<input name="stockActual" type="number" min="0" required /></label>
+              <label>Konversi Liter per Karton<input name="unitConversion" type="number" min="0" step="0.01" required /></label>
+              <label>Harga per Karton<input name="price" type="number" min="0" required /></label>
+              <label>Batas Stok Kritis<input name="criticalStock" type="number" min="0" required /></label>
+              <div class="form-actions"><button type="button" class="secondary" data-reset="inventoryForm">Batal</button><button class="primary">Simpan SKU</button></div>
+            </form>
+            <div class="table-panel">
+              <div class="panel-head"><h2>Stok Gudang</h2></div>
+              <div class="table-wrap"><table><thead><tr><th>SKU</th><th>Kategori</th><th>Stok</th><th>Liter/Ktn</th><th>Harga</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="inventoryRows"></tbody></table></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="ordersView">
+          <div class="order-layout">
+            <form class="data-form" id="orderForm">
+              <h2>Input Sales Order</h2>
+              <label>Tanggal Order<input name="date" type="date" required /></label>
+              <label>Pilih Bengkel<select name="bengkelId" required></select></label>
+              <label>Pilih SKU<select name="inventoryId" required></select></label>
+              <label>Jumlah Karton<input name="quantity" type="number" min="1" required /></label>
+              <div class="error-alert" id="stockAlert" hidden><span class="material-symbols-outlined">warning</span><div><strong>Stok Gudang Tidak Mencukupi</strong><p id="stockAlertText"></p></div></div>
+              <div class="form-actions"><button type="reset" class="secondary">Reset</button><button class="primary">Konfirmasi & Potong Stok</button></div>
+            </form>
+            <div class="insight-panel">
+              <div class="stock-meter">
+                <span>Status Gudang</span>
+                <strong id="selectedStock">0</strong>
+                <p>karton tersedia</p>
+              </div>
+              <div class="receipt">
+                <div><span>Sistem Bayar</span><strong id="orderPayment">-</strong></div>
+                <div><span>Harga Satuan</span><strong id="orderUnitPrice">Rp 0</strong></div>
+                <div><span>Total Liter</span><strong id="orderLiter">0 L</strong></div>
+                <div><span>Gross Value</span><strong id="orderGross">Rp 0</strong></div>
+                <div><span>Potongan</span><strong id="orderDiscount">Rp 0</strong></div>
+                <div><span>Net Value</span><strong id="orderValue">Rp 0</strong></div>
+              </div>
+            </div>
+          </div>
+          <div class="table-panel">
+            <div class="panel-head"><h2>Histori Transaksi</h2></div>
+            <div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Bengkel</th><th>SKU</th><th>Bayar</th><th>Karton</th><th>Liter</th><th>Gross</th><th>Disc</th><th>Net Value</th><th>Status</th></tr></thead><tbody id="transactionRows"></tbody></table></div>
+          </div>
+        </section>
+
+        <section class="view" id="settingsView">
+          <form class="data-form settings-form" id="settingsForm">
+            <h2>Integrasi Google Sheets</h2>
+            <p class="muted">Masukkan URL Web App dari Google Apps Script. Jika kosong, aplikasi memakai penyimpanan lokal browser.</p>
+            <label>Google Apps Script Web App URL<input name="apiUrl" placeholder="https://script.google.com/macros/s/.../exec" /></label>
+            <div class="form-actions"><button type="button" class="secondary" id="disconnectBtn">Mode Lokal</button><button class="primary">Hubungkan</button></div>
+          </form>
+        </section>
+      </main>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>
